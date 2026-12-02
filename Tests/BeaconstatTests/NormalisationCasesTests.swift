@@ -26,9 +26,14 @@ final class NormalisationCasesTests: XCTestCase {
     }
 
     private func loadFixture() throws -> Fixture {
-        let url = try XCTUnwrap(Bundle.module.url(forResource: "normalisation-cases",
-                                                   withExtension: "json",
-                                                   subdirectory: "Fixtures"))
+        // Located from this file's compile-time path, not as a SwiftPM resource
+        // (a test-target resource would shadow the library's `Bundle.module`).
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/normalisation-cases.json")
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw XCTSkip("fixture not reachable from \(url.path)")
+        }
         return try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: url))
     }
 

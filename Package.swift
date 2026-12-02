@@ -54,9 +54,10 @@ let package = Package(
         .testTarget(
             name: "BeaconstatTests",
             dependencies: ["Beaconstat"],
-            // Byte copy of `_docs/sdk/events/normalisation-cases.json`, the
-            // shared example file every SDK and the server test against.
-            resources: [.copy("Fixtures")]
+            // `Fixtures/normalisation-cases.json` is a byte copy of
+            // `_docs/sdk/events/normalisation-cases.json`, read by path in
+            // NormalisationCasesTests; excluded so SwiftPM does not warn.
+            exclude: ["Fixtures"]
         ),
     ]
 )

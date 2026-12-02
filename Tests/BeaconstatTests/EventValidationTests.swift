@@ -109,11 +109,11 @@ final class EventValidationTests: XCTestCase {
         XCTAssertEqual(props?["foo_bar"] as? String, "1")
     }
 
-    func testReservedPropertyKeyIsDropped() {
+    func testReservedPropertyKeyIsDropped() throws {
         let r = run { $0.track("feature_used", properties: ["_bcs.session.id": "spoof"]) }
         XCTAssertTrue(r.log.contains(#"dropped property "_bcs.session.id" on "feature_used": reserved_key_not_allowed"#),
                       r.log.joined)
-        let props = r.events.first { $0.0 == "feature_used" }?.1
-        XCTAssertNotEqual(props?["_bcs.session.id"] as? String, "spoof")
+        let props = try XCTUnwrap(r.events.first { $0.0 == "feature_used" }?.1, "feature_used never reached the wire")
+        XCTAssertNotEqual(props["_bcs.session.id"] as? String, "spoof")
     }
 }
