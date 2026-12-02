@@ -17,10 +17,10 @@ final class HeadOfLineBlockingTests: XCTestCase {
                   logger: Logger(enabled: false, sink: { _ in }))
     }
 
-    private func classify(_ status: Int) -> Result<Void, TransportError> {
+    private func classify(_ status: Int) -> Result<IngestReport?, TransportError> {
         MockURLProtocol.reset()
         MockURLProtocol.handler = { _ in .init(statusCode: status) }
-        var captured: Result<Void, TransportError>!
+        var captured: Result<IngestReport?, TransportError>!
         let exp = expectation(description: "status \(status)")
         transport().sendBatch(bodyData: Data(), apiKey: "k", siteToken: "t", signature: "s",
                               timestamp: "ts", isTest: false, idempotencyKey: "i") {

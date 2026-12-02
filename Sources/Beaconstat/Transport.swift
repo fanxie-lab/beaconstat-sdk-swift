@@ -56,6 +56,34 @@ enum HTTPStatusClassifier {
     }
 }
 
+/// What the ingest endpoint says it did to a batch it accepted (202).
+///
+/// `index` values refer to the request's `events` array, i.e. the in-flight
+/// batch in wire order. Every field is optional on the way in: older servers
+/// send only `success`/`eventsQueued`/`rejected`, which decodes to an empty
+/// report.
+struct IngestReport: Decodable, Equatable, Sendable {
+    struct Rejection: Decodable, Equatable, Sendable {
+        let index: Int
+        let reason: String
+    }
+
+    struct Adjustment: Decodable, Equatable, Sendable {
+        /// Absent for environment adjustments, which belong to the whole batch.
+        let index: Int?
+        /// `"name"`, `"properties"` or `"environment"`.
+        let field: String
+        let key: String?
+        let from: String?
+        let to: String?
+        /// `"renamed"` for a rename, otherwise a drop code.
+        let reason: String
+    }
+
+    let rejections: [Rejection]?
+    let adjustments: [Adjustment]?
+}
+
 /// The `URLSession` the SDK sends telemetry on (M11).
 ///
 /// `URLSession(configuration: .default)` shares the host app's
@@ -160,7 +188,7 @@ final class Transport: Sendable {
     ///   signature's canonical payload, so it cannot invalidate it.
     func sendBatch(bodyData: Data, apiKey: String, siteToken: String, signature: String,
                    timestamp: String, isTest: Bool, idempotencyKey: String,
-                   completion: @escaping @Sendable (Result<Void, TransportError>) -> Void) {
+                   completion: @escaping @Sendable (Result<IngestReport?, TransportError>) -> Void) {
         let path = isTest ? "v1/debug/events" : "v1/events"
         var request = URLRequest(url: baseURL.appendingPathComponent(path))
         request.httpMethod = "POST"
@@ -171,15 +199,23 @@ final class Transport: Sendable {
         request.setValue(timestamp, forHTTPHeaderField: "x-timestamp")
         request.setValue(idempotencyKey, forHTTPHeaderField: "x-idempotency-key")
         request.httpBody = bodyData
-        session.dataTask(with: request) { [logger, retryAfter] _, response, error in
+        session.dataTask(with: request) { [logger, retryAfter] data, response, error in
             if error != nil { completion(.failure(.network)); return }
             guard let http = response as? HTTPURLResponse else { completion(.failure(.network)); return }
             if (200...299).contains(http.statusCode), http.statusCode != 202 {
                 logger.debug("ingest answered \(http.statusCode) instead of 202 — treating the "
                              + "batch as accepted; check for a captive portal or a proxy")
             }
-            completion(HTTPStatusClassifier.classifySend(http.statusCode,
-                                                         retryAfter: retryAfter(http)))
+            let classified = HTTPStatusClassifier.classifySend(http.statusCode,
+                                                               retryAfter: retryAfter(http))
+            // Only a 202 carries the server's drop report. An empty, non-JSON or
+            // otherwise undecodable body (an older server, a proxy) is not a
+            // failure: the batch is acknowledged exactly as before, just without
+            // anything to log.
+            let report = http.statusCode == 202
+                ? data.flatMap { try? JSONDecoder().decode(IngestReport.self, from: $0) }
+                : nil
+            completion(classified.map { report })
         }.resume()
     }
 }

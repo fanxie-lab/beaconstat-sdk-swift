@@ -711,7 +711,7 @@ extension BeaconstatCore {
                 // this on the same serial queue and already cleared the
                 // in-flight batch, so there is nothing to acknowledge.
                 guard !self.isOptedOut else { self.endBackgroundActivityIfIdle(); return }
-                self.handleFlushResult(result, batchCount: batch.count)
+                self.handleFlushResult(result, batch: batch)
                 self.endBackgroundActivityIfIdle()
             }
         }
@@ -721,10 +721,13 @@ extension BeaconstatCore {
     /// Every path must either `acknowledge()` (gone for good) or `release()`
     /// (selectable again) — leaving it marked would wedge the queue.
     ///
-    /// - Parameter batchCount: how many events were sent, for the 413 decision.
-    private func handleFlushResult(_ result: Result<Void, TransportError>, batchCount: Int) {
+    /// - Parameter batch: the events that were sent, in wire order. Its count
+    ///   drives the 413 decision and its names label the server's drop report.
+    private func handleFlushResult(_ result: Result<IngestReport?, TransportError>, batch: [Event]) {
+        let batchCount = batch.count
         switch result {
-        case .success:
+        case .success(let report):
+            if let report { logServerReport(report, batch: batch) }
             queue_?.acknowledge()
             retryCount = 0
             retryTimer?.cancel(); retryTimer = nil
@@ -734,9 +737,9 @@ extension BeaconstatCore {
             // revoked key, 404 from a misconfigured endpoint, 422, 451… These
             // used to become `.unexpected` and be retried at the head of the
             // queue forever, blocking everything behind them (H3).
-            dropPoisonBatch(reason: "was rejected and retrying cannot help")
+            dropPoisonBatch(reason: "was rejected and retrying cannot help", code: "batch_rejected")
         case .failure(.unexpected(let status)):
-            dropPoisonBatch(reason: "got an unexpected status (\(status))")
+            dropPoisonBatch(reason: "got an unexpected status (\(status))", code: "unexpected_status")
         case .failure(.payloadTooLarge):
             handlePayloadTooLarge(batchCount: batchCount)
         case .failure(.unauthorized):
@@ -750,8 +753,49 @@ extension BeaconstatCore {
         }
     }
 
-    private func dropPoisonBatch(reason: String) {
-        logger.debug("batch \(reason) — dropping it rather than blocking every event behind it")
+    /// Logs what the server dropped or renamed in an accepted batch, in the
+    /// same style as the SDK's own normalisation logs. Indexes refer to the
+    /// batch as encoded; one the batch does not cover is shown as `#<index>`
+    /// rather than trusted.
+    private func logServerReport(_ report: IngestReport, batch: [Event]) {
+        func label(_ index: Int?) -> String {
+            guard let index else { return "#?" }
+            return batch.indices.contains(index) ? batch[index].name : "#\(index)"
+        }
+        for r in report.rejections ?? [] {
+            logger.debug("server dropped event \"\(label(r.index))\": \(r.reason)")
+        }
+        for a in report.adjustments ?? [] {
+            let renamed = a.reason == "renamed"
+            switch a.field {
+            case "name":
+                if renamed {
+                    logger.debug("server renamed event \"\(a.from ?? label(a.index))\" → \"\(a.to ?? "?")\"")
+                } else {
+                    logger.debug("server dropped event \"\(label(a.index))\": \(a.reason)")
+                }
+            case "properties":
+                if renamed {
+                    logger.debug("server renamed property \"\(a.from ?? "?")\" → \"\(a.to ?? "?")\" "
+                                 + "on \"\(label(a.index))\"")
+                } else {
+                    logger.debug("server dropped property \"\(a.key ?? "?")\" on \"\(label(a.index))\": \(a.reason)")
+                }
+            case "environment":
+                if renamed {
+                    logger.debug("server renamed environment key \"\(a.from ?? "?")\" → \"\(a.to ?? "?")\"")
+                } else {
+                    logger.debug("server dropped environment key \"\(a.key ?? "?")\": \(a.reason)")
+                }
+            default:
+                logger.debug("server adjusted \(a.field): \(a.reason)")
+            }
+        }
+    }
+
+    private func dropPoisonBatch(reason: String, code: String) {
+        logger.debug("batch \(reason) — dropping it rather than blocking every event behind it "
+                     + "(reason: \(code))")
         queue_?.acknowledge()
         retryCount = 0
         if let pending = queue_?.pendingCount, pending > 0 { flushInternal() }
@@ -775,7 +819,8 @@ extension BeaconstatCore {
         // (a misconfigured proxy) would loop on the head of the queue forever,
         // which is the exact bug H3 is about.
         guard batchCount > 1, batchByteBudget > EventQueue.minimumBatchBytes else {
-            dropPoisonBatch(reason: "was rejected as too large (413) and cannot be made smaller")
+            dropPoisonBatch(reason: "was rejected as too large (413) and cannot be made smaller",
+                            code: "batch_rejected")
             return
         }
         batchByteBudget = max(EventQueue.minimumBatchBytes, batchByteBudget / 2)

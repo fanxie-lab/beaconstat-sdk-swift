@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.3.0
+
+`BeaconstatVersion.current` is `1.3.0`. No public API change.
+
+### Changed
+
+- **Event names and property/environment keys are normalised before they are
+  queued** (the SDK-side half of the event-name contract). Names that the
+  server used to drop are now sent in normalised form, for example
+  `"Button Tapped"` becomes `"button_tapped"` and a property key `"Plan Type"`
+  becomes `"plan_type"`. Each change is logged in debug logging, e.g.
+  `renamed event "Button Tapped" → "button_tapped"`. A name or key that cannot
+  be made valid is dropped, with the reason in the log:
+  `dropped event "x": <reason>`.
+- **The server's drop reports are read and logged.** The ingest endpoint now
+  says, per batch, which events it rejected and which names, properties or
+  environment keys it renamed or dropped, and why. The SDK logs these
+  (`server dropped event "x": invalid_time`,
+  `server renamed event "a" → "b"`,
+  `server dropped property "k" on "event": value_too_long`, and the
+  `server ... environment key ...` equivalents). A body that is empty, not JSON
+  or from an older server is acknowledged exactly as before, with nothing to log.
+- **Every drop log now carries a reason code**: `event_too_large`,
+  `queue_full`, `batch_rejected`, `unexpected_status`, appended as
+  `(reason: <code>)`. The explanatory wording is unchanged.
+
 ## 1.2.0
 
 `BeaconstatVersion.current` is `1.2.0`.

@@ -186,7 +186,7 @@ final class DeliveryStatusCodeTests: XCTestCase {
         let transport = Transport(session: .mocked(),
                                   baseURL: URL(string: "https://ingest.beaconstat.com")!,
                                   logger: Logger(enabled: false, sink: { _ in }))
-        var captured: Result<Void, TransportError>?
+        var captured: Result<IngestReport?, TransportError>?
         let done = expectation(description: "429")
         transport.sendBatch(bodyData: Data("{}".utf8), apiKey: "k", siteToken: "t", signature: "s",
                             timestamp: "ts", isTest: false, idempotencyKey: "i") {

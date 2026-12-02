@@ -87,4 +87,51 @@ final class TransportTests: XCTestCase {
         XCTAssertFalse(TestModeResolver.routesToTest(.automatic, isDebug: false, isSimulator: false, isTestFlight: true, routeTestFlightToTest: false))
         XCTAssertTrue(TestModeResolver.routesToTest(.automatic, isDebug: false, isSimulator: false, isTestFlight: true, routeTestFlightToTest: true))
     }
+
+    private func sendBatch(answering status: Int, body: String) -> Result<IngestReport?, TransportError> {
+        MockURLProtocol.reset()
+        MockURLProtocol.handler = { _ in .init(statusCode: status, data: Data(body.utf8)) }
+        var captured: Result<IngestReport?, TransportError>!
+        let exp = expectation(description: "send")
+        transport().sendBatch(bodyData: Data("{}".utf8), apiKey: "k", siteToken: "t", signature: "s",
+                              timestamp: "ts", isTest: false, idempotencyKey: "i") {
+            captured = $0; exp.fulfill()
+        }
+        wait(for: [exp], timeout: 2)
+        return captured
+    }
+
+    func testA202BodyIsDecodedIntoAnIngestReport() throws {
+        let result = sendBatch(answering: 202, body: """
+        {"success":true,"eventsQueued":1,"rejected":1,
+         "rejections":[{"index":1,"reason":"invalid_time"}],
+         "adjustments":[{"index":0,"field":"name","from":"A","to":"a","reason":"renamed"},
+                        {"field":"environment","key":"k","reason":"value_too_long"}]}
+        """)
+        let report = try XCTUnwrap(try result.get())
+        XCTAssertEqual(report.rejections, [.init(index: 1, reason: "invalid_time")])
+        XCTAssertEqual(report.adjustments?.count, 2)
+        XCTAssertEqual(report.adjustments?[0].from, "A")
+        XCTAssertEqual(report.adjustments?[0].to, "a")
+        XCTAssertNil(report.adjustments?[1].index)
+        XCTAssertEqual(report.adjustments?[1].field, "environment")
+    }
+
+    func testAnOlderServersBodyHasNoReports() throws {
+        let report = try XCTUnwrap(try sendBatch(answering: 202, body: #"{"success":true,"eventsQueued":1,"rejected":0}"#).get())
+        XCTAssertNil(report.rejections)
+        XCTAssertNil(report.adjustments)
+    }
+
+    func testAnEmptyOrNonJSON202IsStillASuccessWithNoReport() throws {
+        for body in ["", "ok", "<html></html>"] {
+            let outcome = try sendBatch(answering: 202, body: body).get()
+            XCTAssertNil(outcome, "body \(body.debugDescription)")
+        }
+    }
+
+    func testANon202SuccessCarriesNoReport() throws {
+        let outcome = try sendBatch(answering: 200, body: #"{"rejections":[{"index":0,"reason":"x"}]}"#).get()
+        XCTAssertNil(outcome)
+    }
 }

@@ -7,13 +7,15 @@ final class BeaconstatCoreFlushTests: XCTestCase {
     private let validHmac = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
     private func configuredCore(store: SecureStore = InMemorySecureStore(),
-                                queueFile: URL) -> BeaconstatCore {
+                                queueFile: URL,
+                                logSink: (@Sendable (String) -> Void)? = nil) -> BeaconstatCore {
         let core = BeaconstatCore(store: store,
                                   clock: SystemClock(dateProvider: { Date(timeIntervalSince1970: 1_776_580_200) }),
                                   sessionProvider: { _ in .mocked() },
                                   bundleIdentifier: "com.example.app",
-                                  queueFileURL: queueFile)
-        var opts = BeaconstatOptions(); opts.flushInterval = 3600 // disable timer noise in test
+                                  queueFileURL: queueFile,
+                                  logSink: logSink)
+        var opts = BeaconstatOptions(); opts.flushInterval = 3600; opts.debugLogging = true // disable timer noise in test
         core.configure(publicKey: "bcs_pub_abcdef0123456789", hmacSecret: validHmac,
                        options: opts, environment: ["device.platform": "ios"])
         return core
@@ -64,5 +66,94 @@ final class BeaconstatCoreFlushTests: XCTestCase {
         let done = expectation(description: "flow"); core.onQuiescent { done.fulfill() }
         wait(for: [done], timeout: 3)
         XCTAssertEqual(FileEventStore(fileURL: file).load(), []) // dropped, not retried forever
+    }
+
+    // MARK: - Server drop reports (FX-578)
+
+    /// Runs one flow whose first events send answers 202 with `body`, and returns
+    /// the log lines plus what is left in the persisted queue.
+    private func flow(answering body: String) -> (log: LogCollector, queued: [Event]) {
+        MockURLProtocol.handler = { req in
+            req.url!.path.hasSuffix("/handshake")
+                ? .init(statusCode: 200, data: Data(#"{"siteToken":"bcs_tok_z","serverTime":"2026-04-19T10:30:00.000Z"}"#.utf8))
+                : .init(statusCode: 202, data: Data(body.utf8))
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("q-\(UUID()).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: file) }
+        let log = LogCollector()
+        let core = configuredCore(queueFile: file, logSink: log.append)
+        let done = expectation(description: "flow"); core.onQuiescent { done.fulfill() }
+        wait(for: [done], timeout: 3)
+        return (log, FileEventStore(fileURL: file).load())
+    }
+
+    func testRejectionsAreLoggedByTheNameOfTheEventAtThatIndex() {
+        // The first batch is [session_started, install_detected] in wire order.
+        let (log, queued) = flow(answering: #"{"success":true,"eventsQueued":1,"rejected":1,"rejections":[{"index":1,"reason":"invalid_time"}]}"#)
+        XCTAssertTrue(log.contains(#"server dropped event "_bcs.install_detected": invalid_time"#), "\(log.lines)")
+        XCTAssertEqual(queued, [], "the batch is still acknowledged")
+    }
+
+    func testAdjustmentsAreLoggedInTheSameStyleAsTheSDKsOwn() {
+        let (log, _) = flow(answering: """
+        {"success":true,"eventsQueued":2,"rejected":0,"rejections":[],"adjustments":[
+          {"index":0,"field":"name","from":"Old Name","to":"old_name","reason":"renamed"},
+          {"index":0,"field":"properties","from":"a b","to":"a_b","reason":"renamed"},
+          {"index":1,"field":"properties","key":"_bcs_x","reason":"reserved_key_not_allowed"},
+          {"field":"environment","key":"k","reason":"value_too_long"},
+          {"field":"environment","from":"E K","to":"e_k","reason":"renamed"}
+        ]}
+        """)
+        XCTAssertTrue(log.contains(#"server renamed event "Old Name" → "old_name""#), "\(log.lines)")
+        XCTAssertTrue(log.contains(#"server renamed property "a b" → "a_b" on "_bcs.session_started""#), "\(log.lines)")
+        XCTAssertTrue(log.contains(#"server dropped property "_bcs_x" on "_bcs.install_detected": reserved_key_not_allowed"#), "\(log.lines)")
+        XCTAssertTrue(log.contains(#"server dropped environment key "k": value_too_long"#), "\(log.lines)")
+        XCTAssertTrue(log.contains(#"server renamed environment key "E K" → "e_k""#), "\(log.lines)")
+    }
+
+    func testAnOutOfRangeIndexIsLoggedAsTheIndexAndDoesNotCrash() {
+        let (log, queued) = flow(answering: #"{"rejections":[{"index":99,"reason":"invalid_time"},{"index":-1,"reason":"invalid_time"}]}"#)
+        XCTAssertTrue(log.contains(##"server dropped event "#99": invalid_time"##), "\(log.lines)")
+        XCTAssertTrue(log.contains(##"server dropped event "#-1": invalid_time"##), "\(log.lines)")
+        XCTAssertEqual(queued, [])
+    }
+
+    func testAnUndecodableOrEmptyBodyAcknowledgesTheBatchWithoutLoggingReports() {
+        for body in ["ok", "{}", "", #"{"rejections":"nope"}"#] {
+            MockURLProtocol.reset()
+            let (log, queued) = flow(answering: body)
+            XCTAssertEqual(queued, [], "body \(body.debugDescription) must still acknowledge")
+            XCTAssertFalse(log.contains("server "), "body \(body.debugDescription): \(log.lines)")
+        }
+    }
+
+    func testTheDropCodeIsOnTheBatchRejectedLog() {
+        MockURLProtocol.handler = { req in
+            req.url!.path.hasSuffix("/handshake")
+                ? .init(statusCode: 200, data: Data(#"{"siteToken":"bcs_tok_z","serverTime":"2026-04-19T10:30:00.000Z"}"#.utf8))
+                : .init(statusCode: 400)
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("q-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let log = LogCollector()
+        let core = configuredCore(queueFile: file, logSink: log.append)
+        let done = expectation(description: "flow"); core.onQuiescent { done.fulfill() }
+        wait(for: [done], timeout: 3)
+        XCTAssertTrue(log.contains("(reason: batch_rejected)"), "\(log.lines)")
+    }
+
+    func testTheDropCodeIsOnTheUnexpectedStatusLog() {
+        MockURLProtocol.handler = { req in
+            req.url!.path.hasSuffix("/handshake")
+                ? .init(statusCode: 200, data: Data(#"{"siteToken":"bcs_tok_z","serverTime":"2026-04-19T10:30:00.000Z"}"#.utf8))
+                : .init(statusCode: 302)
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("q-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let log = LogCollector()
+        let core = configuredCore(queueFile: file, logSink: log.append)
+        let done = expectation(description: "flow"); core.onQuiescent { done.fulfill() }
+        wait(for: [done], timeout: 3)
+        XCTAssertTrue(log.contains("(reason: unexpected_status)"), "\(log.lines)")
     }
 }

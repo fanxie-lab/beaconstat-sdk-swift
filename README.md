@@ -20,7 +20,7 @@ Or in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/fanxie-lab/beaconstat-sdk-swift", from: "1.2.0")
+    .package(url: "https://github.com/fanxie-lab/beaconstat-sdk-swift", from: "1.3.0")
 ]
 ```
 

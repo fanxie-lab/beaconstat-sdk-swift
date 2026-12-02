@@ -135,7 +135,7 @@ final class EventQueue {
         let size = Self.encodedSize(event)
         guard size <= Self.maxEventBytes else {
             logger.debug("dropping '\(event.name)': \(size) bytes is too large to ever send "
-                         + "(limit \(Self.maxEventBytes))")
+                         + "(limit \(Self.maxEventBytes)) (reason: event_too_large)")
             return
         }
         pending.append(event)
@@ -212,12 +212,12 @@ final class EventQueue {
         }
 
         if droppedOrdinary > 0 {
-            logger.debug("\(reason) — dropped \(droppedOrdinary) oldest event(s)")
+            logger.debug("\(reason) — dropped \(droppedOrdinary) oldest event(s) (reason: queue_full)")
         }
         if droppedHighValue > 0 {
             logger.debug("\(reason) — dropped \(droppedHighValue) oldest high-value event(s) "
                          + "(install/session/update); the queue holds nothing cheaper to drop, "
-                         + "so raise maxQueuedEvents or flush more often")
+                         + "so raise maxQueuedEvents or flush more often (reason: queue_full)")
         }
     }
 

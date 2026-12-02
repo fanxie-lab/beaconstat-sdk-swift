@@ -1,3 +1,20 @@
+# Migrating from 1.2 to 1.3
+
+No source changes are required.
+
+**Names that used to be dropped are now sent, normalised.** Event names and
+property keys are normalised by the SDK before they are queued, so a name the
+server previously rejected for its spelling (spaces, capitals, punctuation)
+now arrives as its normalised form. Check your dashboards for names that start
+appearing after you upgrade, and for any that now merge with an existing name.
+Turn on `debugLogging` to see every rename and drop, including the ones the
+server reports back (`server renamed ...`, `server dropped ...`).
+
+If you match on log output, note that the SDK's drop logs now end with a
+`(reason: <code>)` suffix.
+
+---
+
 # Migrating from 1.1 to 1.2
 
 No source changes are required. One default changed, and it affects your data.
