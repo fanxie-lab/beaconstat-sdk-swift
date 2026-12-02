@@ -60,11 +60,11 @@ final class LoggerPrivacyTests: XCTestCase {
 
         // Ordinary event with a secret value.
         core.track("feature_used", properties: ["feature": secretValue])
-        // Oversized value — logs "dropping oversized property value for key".
+        // Oversized value — logs "dropped property ...: value_too_long".
         core.track("feature_used", properties: ["big": String(repeating: secretValue, count: 200)])
-        // Invalid key — logs "dropping invalid property key".
-        core.track("feature_used", properties: ["Invalid Key": secretValue])
-        // Over the 49-key cap — logs "property count limit reached".
+        // Invalid key — logs "dropped property ...: invalid_characters".
+        core.track("feature_used", properties: ["Invalid$Key": secretValue])
+        // Over the 49-key cap — logs "dropped property ...: too_many_keys".
         var many: [String: String] = [:]
         for i in 0..<60 { many["k\(i)"] = secretValue }
         core.track("feature_used", properties: many)

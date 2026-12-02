@@ -1,0 +1,576 @@
+{
+  "names": [
+    {
+      "input": "checkoutStarted",
+      "output": "checkout_started"
+    },
+    {
+      "input": "CheckoutStarted",
+      "output": "checkout_started"
+    },
+    {
+      "input": "checkout-started",
+      "output": "checkout_started"
+    },
+    {
+      "input": "checkout started",
+      "output": "checkout_started"
+    },
+    {
+      "input": "Checkout_Started",
+      "output": "checkout_started"
+    },
+    {
+      "input": "checkout_started",
+      "output": "checkout_started"
+    },
+    {
+      "input": "HTTPError",
+      "output": "http_error"
+    },
+    {
+      "input": "Checkout.Started",
+      "output": "checkout.started"
+    },
+    {
+      "input": "a__b",
+      "output": "a_b"
+    },
+    {
+      "input": "_a_",
+      "output": "a"
+    },
+    {
+      "input": "a..b",
+      "output": "a.b"
+    },
+    {
+      "input": ".a.",
+      "output": "a"
+    },
+    {
+      "input": "a-.b",
+      "output": "a.b"
+    },
+    {
+      "input": "  padded  ",
+      "output": "padded"
+    },
+    {
+      "input": "iOS14Ready",
+      "output": "i_os14_ready"
+    },
+    {
+      "input": "session_started",
+      "output": "session_started"
+    },
+    {
+      "input": "feature.used",
+      "output": "feature.used"
+    },
+    {
+      "input": "a1.b_2",
+      "output": "a1.b_2"
+    },
+    {
+      "input": "café_open",
+      "output": null,
+      "reason": "invalid_characters"
+    },
+    {
+      "input": "price($)",
+      "output": null,
+      "reason": "invalid_characters"
+    },
+    {
+      "input": "a\tb",
+      "output": null,
+      "reason": "invalid_characters"
+    },
+    {
+      "input": "3d_view",
+      "output": null,
+      "reason": "starts_with_digit"
+    },
+    {
+      "input": "feature.3d",
+      "output": null,
+      "reason": "starts_with_digit"
+    },
+    {
+      "input": "",
+      "output": null,
+      "reason": "empty"
+    },
+    {
+      "input": "  ",
+      "output": null,
+      "reason": "empty"
+    },
+    {
+      "input": "_",
+      "output": null,
+      "reason": "empty"
+    },
+    {
+      "input": "...",
+      "output": null,
+      "reason": "empty"
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "output": null,
+      "reason": "too_long"
+    }
+  ],
+  "maps": [
+    {
+      "allowedReserved": [],
+      "maxKeys": 50,
+      "input": {
+        "fooBar": "1",
+        "foo_bar": "2"
+      },
+      "output": {
+        "foo_bar": "1"
+      },
+      "dropped": [
+        {
+          "key": "foo_bar",
+          "reason": "duplicate_after_normalising"
+        }
+      ],
+      "renamed": [
+        {
+          "from": "fooBar",
+          "to": "foo_bar"
+        }
+      ]
+    },
+    {
+      "allowedReserved": [],
+      "maxKeys": 50,
+      "input": {
+        "FooBar": "1",
+        "foo_bar": "2"
+      },
+      "output": {
+        "foo_bar": "1"
+      },
+      "dropped": [
+        {
+          "key": "foo_bar",
+          "reason": "duplicate_after_normalising"
+        }
+      ],
+      "renamed": [
+        {
+          "from": "FooBar",
+          "to": "foo_bar"
+        }
+      ]
+    },
+    {
+      "allowedReserved": [],
+      "maxKeys": 50,
+      "input": {
+        "key_01": "1",
+        "key_02": "2",
+        "key_03": "3",
+        "key_04": "4",
+        "key_05": "5",
+        "key_06": "6",
+        "key_07": "7",
+        "key_08": "8",
+        "key_09": "9",
+        "key_10": "10",
+        "key_11": "11",
+        "key_12": "12",
+        "key_13": "13",
+        "key_14": "14",
+        "key_15": "15",
+        "key_16": "16",
+        "key_17": "17",
+        "key_18": "18",
+        "key_19": "19",
+        "key_20": "20",
+        "key_21": "21",
+        "key_22": "22",
+        "key_23": "23",
+        "key_24": "24",
+        "key_25": "25",
+        "key_26": "26",
+        "key_27": "27",
+        "key_28": "28",
+        "key_29": "29",
+        "key_30": "30",
+        "key_31": "31",
+        "key_32": "32",
+        "key_33": "33",
+        "key_34": "34",
+        "key_35": "35",
+        "key_36": "36",
+        "key_37": "37",
+        "key_38": "38",
+        "key_39": "39",
+        "key_40": "40",
+        "key_41": "41",
+        "key_42": "42",
+        "key_43": "43",
+        "key_44": "44",
+        "key_45": "45",
+        "key_46": "46",
+        "key_47": "47",
+        "key_48": "48",
+        "key_49": "49",
+        "key_50": "50",
+        "key_51": "51",
+        "key_52": "52"
+      },
+      "output": {
+        "key_01": "1",
+        "key_02": "2",
+        "key_03": "3",
+        "key_04": "4",
+        "key_05": "5",
+        "key_06": "6",
+        "key_07": "7",
+        "key_08": "8",
+        "key_09": "9",
+        "key_10": "10",
+        "key_11": "11",
+        "key_12": "12",
+        "key_13": "13",
+        "key_14": "14",
+        "key_15": "15",
+        "key_16": "16",
+        "key_17": "17",
+        "key_18": "18",
+        "key_19": "19",
+        "key_20": "20",
+        "key_21": "21",
+        "key_22": "22",
+        "key_23": "23",
+        "key_24": "24",
+        "key_25": "25",
+        "key_26": "26",
+        "key_27": "27",
+        "key_28": "28",
+        "key_29": "29",
+        "key_30": "30",
+        "key_31": "31",
+        "key_32": "32",
+        "key_33": "33",
+        "key_34": "34",
+        "key_35": "35",
+        "key_36": "36",
+        "key_37": "37",
+        "key_38": "38",
+        "key_39": "39",
+        "key_40": "40",
+        "key_41": "41",
+        "key_42": "42",
+        "key_43": "43",
+        "key_44": "44",
+        "key_45": "45",
+        "key_46": "46",
+        "key_47": "47",
+        "key_48": "48",
+        "key_49": "49",
+        "key_50": "50"
+      },
+      "dropped": [
+        {
+          "key": "key_51",
+          "reason": "too_many_keys"
+        },
+        {
+          "key": "key_52",
+          "reason": "too_many_keys"
+        }
+      ],
+      "renamed": []
+    },
+    {
+      "allowedReserved": [],
+      "maxKeys": 50,
+      "input": {
+        "bad key$": "1",
+        "good": "2"
+      },
+      "output": {
+        "good": "2"
+      },
+      "dropped": [
+        {
+          "key": "bad key$",
+          "reason": "invalid_characters"
+        }
+      ],
+      "renamed": []
+    },
+    {
+      "allowedReserved": [],
+      "maxKeys": 50,
+      "input": {
+        "too_long": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "at_limit": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "output": {
+        "at_limit": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "dropped": [
+        {
+          "key": "too_long",
+          "reason": "value_too_long"
+        }
+      ],
+      "renamed": []
+    },
+    {
+      "allowedReserved": [
+        "_bcs.session.id"
+      ],
+      "maxKeys": 50,
+      "input": {
+        "_bcs.session.id": "s1",
+        "_bcs.other": "x",
+        "plan": "pro"
+      },
+      "output": {
+        "_bcs.session.id": "s1",
+        "plan": "pro"
+      },
+      "dropped": [
+        {
+          "key": "_bcs.other",
+          "reason": "reserved_key_not_allowed"
+        }
+      ],
+      "renamed": []
+    },
+    {
+      "allowedReserved": [],
+      "maxKeys": 50,
+      "input": {
+        "k01": "1",
+        "k02": "2",
+        "k03": "3",
+        "k04": "4",
+        "k05": "5",
+        "k06": "6",
+        "k07": "7",
+        "k08": "8",
+        "k09": "9",
+        "k10": "10",
+        "k11": "11",
+        "k12": "12",
+        "k13": "13",
+        "k14": "14",
+        "k15": "15",
+        "k16": "16",
+        "k17": "17",
+        "k18": "18",
+        "k19": "19",
+        "k20": "20",
+        "k21": "21",
+        "k22": "22",
+        "k23": "23",
+        "k24": "24",
+        "k25": "25",
+        "k26": "26",
+        "k27": "27",
+        "k28": "28",
+        "k29": "29",
+        "k30": "30",
+        "k31": "31",
+        "k32": "32",
+        "k33": "33",
+        "k34": "34",
+        "k35": "35",
+        "k36": "36",
+        "k37": "37",
+        "k38": "38",
+        "k39": "39",
+        "k40": "40",
+        "k41": "41",
+        "k42": "42",
+        "k43": "43",
+        "k44": "44",
+        "k45": "45",
+        "k46": "46",
+        "k47": "47",
+        "k48": "48",
+        "k49": "49",
+        "k50": "50",
+        "bad!": "x"
+      },
+      "output": {
+        "k01": "1",
+        "k02": "2",
+        "k03": "3",
+        "k04": "4",
+        "k05": "5",
+        "k06": "6",
+        "k07": "7",
+        "k08": "8",
+        "k09": "9",
+        "k10": "10",
+        "k11": "11",
+        "k12": "12",
+        "k13": "13",
+        "k14": "14",
+        "k15": "15",
+        "k16": "16",
+        "k17": "17",
+        "k18": "18",
+        "k19": "19",
+        "k20": "20",
+        "k21": "21",
+        "k22": "22",
+        "k23": "23",
+        "k24": "24",
+        "k25": "25",
+        "k26": "26",
+        "k27": "27",
+        "k28": "28",
+        "k29": "29",
+        "k30": "30",
+        "k31": "31",
+        "k32": "32",
+        "k33": "33",
+        "k34": "34",
+        "k35": "35",
+        "k36": "36",
+        "k37": "37",
+        "k38": "38",
+        "k39": "39",
+        "k40": "40",
+        "k41": "41",
+        "k42": "42",
+        "k43": "43",
+        "k44": "44",
+        "k45": "45",
+        "k46": "46",
+        "k47": "47",
+        "k48": "48",
+        "k49": "49",
+        "k50": "50"
+      },
+      "dropped": [
+        {
+          "key": "bad!",
+          "reason": "invalid_characters"
+        }
+      ],
+      "renamed": []
+    },
+    {
+      "allowedReserved": [],
+      "maxKeys": 2,
+      "input": {
+        "b": "1",
+        "A": "2",
+        "c": "3"
+      },
+      "output": {
+        "a": "2",
+        "b": "1"
+      },
+      "dropped": [
+        {
+          "key": "c",
+          "reason": "too_many_keys"
+        }
+      ],
+      "renamed": [
+        {
+          "from": "A",
+          "to": "a"
+        }
+      ]
+    },
+    {
+      "allowedReserved": [
+        "_bcs.session.id"
+      ],
+      "maxKeys": 2,
+      "input": {
+        "_bcs.session.id": "s1",
+        "zeta": "1",
+        "alpha": "2"
+      },
+      "output": {
+        "_bcs.session.id": "s1",
+        "alpha": "2"
+      },
+      "dropped": [
+        {
+          "key": "zeta",
+          "reason": "too_many_keys"
+        }
+      ],
+      "renamed": []
+    },
+    {
+      "allowedReserved": [],
+      "maxKeys": 3,
+      "input": {
+        "zed!": "1",
+        "B": "2",
+        "_bcs.x": "3",
+        "aX": "4",
+        "Big": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "b": "5",
+        "Qq": "6",
+        "m_n": "7",
+        "Zz": "8"
+      },
+      "output": {
+        "a_x": "4",
+        "b": "2",
+        "m_n": "7"
+      },
+      "dropped": [
+        {
+          "key": "Big",
+          "reason": "value_too_long"
+        },
+        {
+          "key": "Qq",
+          "reason": "too_many_keys"
+        },
+        {
+          "key": "Zz",
+          "reason": "too_many_keys"
+        },
+        {
+          "key": "_bcs.x",
+          "reason": "reserved_key_not_allowed"
+        },
+        {
+          "key": "b",
+          "reason": "duplicate_after_normalising"
+        },
+        {
+          "key": "zed!",
+          "reason": "invalid_characters"
+        }
+      ],
+      "renamed": [
+        {
+          "from": "B",
+          "to": "b"
+        },
+        {
+          "from": "aX",
+          "to": "a_x"
+        }
+      ]
+    }
+  ]
+}

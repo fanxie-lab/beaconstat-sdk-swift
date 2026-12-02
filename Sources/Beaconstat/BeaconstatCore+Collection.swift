@@ -19,29 +19,35 @@ extension BeaconstatCore {
 
     func track(_ name: String, properties: [String: String]) {
         onQueueIfCollecting {
-            guard EventValidation.isValidUserEventName(name) else {
-                self.logger.debug("dropping invalid event name: \(name)"); return
+            // `_bcs.*` is the SDK's own namespace: a user event never gets there.
+            if EventValidation.hasReservedPrefix(name) {
+                self.logger.debug("dropped event \"\(name)\": reserved_name"); return
             }
-            var clean: [String: String] = [:]
-            // Sorted, not raw dictionary order: which 49 of an over-cap property
-            // set survive used to depend on Swift's per-instance hash seed, so
-            // two identical `track()` calls in the same process could keep
-            // different columns (L7).
-            for (k, v) in properties.sorted(by: { $0.key < $1.key }) {
-                guard EventValidation.isValidUserKey(k) else {
-                    self.logger.debug("dropping invalid property key: \(k)"); continue
+            let eventName: String
+            switch EventValidation.normalise(name) {
+            case .dropped(let reason):
+                self.logger.debug("dropped event \"\(name)\": \(reason)"); return
+            case .kept(let normalised):
+                if normalised != name {
+                    self.logger.debug("renamed event \"\(name)\" → \"\(normalised)\"")
                 }
-                guard v.count <= 1024 else {
-                    self.logger.debug("dropping oversized property value for key: \(k)"); continue
-                }
-                guard clean.count < 49 else { // leave room for _bcs.session.id (server caps 50 keys/event)
-                    self.logger.debug("property count limit reached — dropping key: \(k)"); continue
-                }
-                clean[k] = v
+                eventName = normalised
             }
+            // maxKeys 49 leaves room for _bcs.session.id (server caps 50 keys/event).
+            // Which keys survive an over-cap set is decided by normalised-key
+            // order, never dictionary order (L7).
+            let result = EventValidation.normaliseKeyMap(
+                properties, isReservedKeyAllowed: { _ in false }, maxKeys: 49)
+            for r in result.renamed {
+                self.logger.debug("renamed property \"\(r.from)\" → \"\(r.to)\" on \"\(eventName)\"")
+            }
+            for d in result.dropped {
+                self.logger.debug("dropped property \"\(d.key)\" on \"\(eventName)\": \(d.reason)")
+            }
+            var clean = result.output
             let sid = self.startSessionIfNeeded()
             if let sid { clean["_bcs.session.id"] = sid }
-            self.enqueue(Event(name: name, time: self.clock.nowISO8601(),
+            self.enqueue(Event(name: eventName, time: self.clock.nowISO8601(),
                                properties: clean.isEmpty ? nil : clean))
         }
     }

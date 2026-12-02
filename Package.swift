@@ -53,7 +53,10 @@ let package = Package(
         ),
         .testTarget(
             name: "BeaconstatTests",
-            dependencies: ["Beaconstat"]
+            dependencies: ["Beaconstat"],
+            // Byte copy of `_docs/sdk/events/normalisation-cases.json`, the
+            // shared example file every SDK and the server test against.
+            resources: [.copy("Fixtures")]
         ),
     ]
 )

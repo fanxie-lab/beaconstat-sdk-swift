@@ -24,13 +24,22 @@ import XCTest
 final class PrivacyManifestTests: XCTestCase {
     // MARK: - Loading
 
+    /// The SDK target's resource bundle. The test target declares resources of
+    /// its own (`Fixtures`), so an unqualified `Bundle.module` here now means
+    /// the TEST bundle; the library's sits beside it, named `<package>_<target>`.
+    private static let sdkBundle: Bundle = {
+        let url = Bundle.module.bundleURL.deletingLastPathComponent()
+            .appendingPathComponent("Beaconstat_Beaconstat.bundle")
+        return Bundle(url: url) ?? Bundle.module
+    }()
+
     /// Read through `Bundle.module` rather than off disk, deliberately: this is
     /// the assertion that the resource declaration in `Package.swift` works.
     /// Reading the source file directly would still pass if the `resources:`
     /// entry were deleted tomorrow.
     private func manifest() throws -> [String: Any] {
         let url = try XCTUnwrap(
-            Bundle.module.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"),
+            Self.sdkBundle.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"),
             "PrivacyInfo.xcprivacy is not in the resource bundle — check that Package.swift "
             + "still declares `resources: [.copy(\"PrivacyInfo.xcprivacy\")]` on the Beaconstat target")
         let data = try Data(contentsOf: url)
@@ -45,12 +54,14 @@ final class PrivacyManifestTests: XCTestCase {
     // MARK: - Bundling
 
     func testTheManifestIsBundledAtTheResourceBundleRoot() throws {
-        let url = try XCTUnwrap(Bundle.module.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let url = try XCTUnwrap(Self.sdkBundle.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
         // Apple reads the manifest from the bundle ROOT. `.copy` preserves the
         // path it is given, so a `Resources/` subdirectory in Package.swift
         // would put it one level down, where nothing looks.
-        XCTAssertEqual(url.deletingLastPathComponent().lastPathComponent,
-                       Bundle.module.bundleURL.lastPathComponent,
+        // `resourceURL` is the bundle root on flat bundles and `Contents/Resources`
+        // on macOS-style ones; either way the manifest must sit directly in it.
+        XCTAssertEqual(url.deletingLastPathComponent().standardizedFileURL.path,
+                       Self.sdkBundle.resourceURL?.standardizedFileURL.path,
                        "the manifest must sit at the bundle root, not in a subdirectory")
     }
 
