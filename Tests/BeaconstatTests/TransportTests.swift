@@ -134,4 +134,21 @@ final class TransportTests: XCTestCase {
         let outcome = try sendBatch(answering: 200, body: #"{"rejections":[{"index":0,"reason":"x"}]}"#).get()
         XCTAssertNil(outcome)
     }
+
+    func testMalformedEntriesAreSkippedAndCounted() throws {
+        let report = try XCTUnwrap(try sendBatch(answering: 202, body: """
+        {"rejections":[{"index":"x","reason":"a"},{"index":1,"reason":"b"}],
+         "adjustments":[{"field":"name"},{"index":0,"field":"name","from":"A","to":"a","reason":"renamed"}]}
+        """).get())
+        XCTAssertEqual(report.rejections, [.init(index: 1, reason: "b")])
+        XCTAssertEqual(report.adjustments?.count, 1)
+        XCTAssertEqual(report.skipped, 2)
+    }
+
+    func testJSONThatIsNotAReportYieldsAnUnreadableMarkerButNonJSONYieldsNothing() throws {
+        XCTAssertEqual(try sendBatch(answering: 202, body: "[1]").get()?.skipped, 1)
+        XCTAssertEqual(try sendBatch(answering: 202, body: #"{"rejections":"nope"}"#).get()?.skipped, 1)
+        XCTAssertNil(try sendBatch(answering: 202, body: "ok").get())
+        XCTAssertNil(try sendBatch(answering: 202, body: "").get())
+    }
 }

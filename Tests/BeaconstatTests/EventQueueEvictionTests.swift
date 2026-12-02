@@ -153,4 +153,17 @@ final class EventQueueEvictionTests: XCTestCase {
         XCTAssertTrue(collector.contains("high-value"),
                       "dropping a protected event deserves its own line: \(collector.lines)")
     }
+
+    func testEvictionLogsCarryTheQueueFullReason() {
+        let ordinary = LogCollector()
+        let q = queue(maxQueued: 3, logger: Logger(enabled: true, sink: ordinary.append))
+        for i in 1...5 { q.enqueue(ev(i)) }
+        XCTAssertTrue(ordinary.contains("oldest event(s) (reason: queue_full)"), "\(ordinary.lines)")
+
+        let highValue = LogCollector()
+        let h = queue(maxQueued: 2, logger: Logger(enabled: true, sink: highValue.append))
+        h.enqueue(install()); h.enqueue(session(1)); h.enqueue(session(2))
+        XCTAssertTrue(highValue.contains("high-value"), "\(highValue.lines)")
+        XCTAssertTrue(highValue.contains("flush more often (reason: queue_full)"), "\(highValue.lines)")
+    }
 }

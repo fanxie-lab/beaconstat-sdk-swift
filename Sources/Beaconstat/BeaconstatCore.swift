@@ -758,6 +758,9 @@ extension BeaconstatCore {
     /// batch as encoded; one the batch does not cover is shown as `#<index>`
     /// rather than trusted.
     private func logServerReport(_ report: IngestReport, batch: [Event]) {
+        if report.skipped > 0 {
+            logger.debug("could not read \(report.skipped) entries of the ingest report")
+        }
         func label(_ index: Int?) -> String {
             guard let index else { return "#?" }
             return batch.indices.contains(index) ? batch[index].name : "#\(index)"

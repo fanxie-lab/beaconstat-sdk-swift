@@ -76,6 +76,7 @@ final class EventQueueByteBudgetTests: XCTestCase {
         q.enqueue(Event(name: "ordinary", time: "t"))
         XCTAssertEqual(q.nextBatch(max: 100, maxBytes: 1_000_000).map(\.name), ["ordinary"])
         XCTAssertTrue(collector.contains("too large"), "\(collector.lines)")
+        XCTAssertTrue(collector.contains("(reason: event_too_large)"), "\(collector.lines)")
     }
 
     /// The ceiling has to leave room for a legitimately maximal event: the

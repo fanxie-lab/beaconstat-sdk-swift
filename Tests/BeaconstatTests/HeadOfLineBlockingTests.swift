@@ -148,6 +148,7 @@ final class HeadOfLineBlockingTests: XCTestCase {
     /// the queue forever, which is the exact bug H3 is about. Once the budget
     /// can shrink no further, the batch is dropped.
     func testPayloadTooLargeAlwaysTerminatesEvenIfShrinkingNeverHelps() {
+        let log = LogCollector()
         MockURLProtocol.handler = { req in
             req.url!.path.hasSuffix("/handshake") ? .init(statusCode: 200, data: self.handshakeBody)
                                                   : .init(statusCode: 413)
@@ -159,9 +160,10 @@ final class HeadOfLineBlockingTests: XCTestCase {
             clock: SystemClock(dateProvider: { Date(timeIntervalSince1970: 1_776_594_600) }),
             sessionProvider: { _ in .mocked() },
             bundleIdentifier: "com.example.app", queueFileURL: file,
-            reachabilityFactory: { _ in nil })
+            reachabilityFactory: { _ in nil }, logSink: log.append)
         var options = BeaconstatOptions()
         options.flushInterval = 3600
+        options.debugLogging = true
         options.batchSize = 1
         options.maxRetries = 0
         core.configure(publicKey: "bcs_pub_abcdef0123456789", hmacSecret: validHmac,
@@ -178,6 +180,7 @@ final class HeadOfLineBlockingTests: XCTestCase {
         }
         XCTAssertEqual(FileEventStore(fileURL: file).load(), [],
                        "single-event 413s must drain, not wedge")
+        XCTAssertTrue(log.contains("(reason: batch_rejected)"), "\(log.lines)")
         core.shutdown()
     }
 }

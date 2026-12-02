@@ -15,7 +15,7 @@ final class BeaconstatCoreFlushTests: XCTestCase {
                                   bundleIdentifier: "com.example.app",
                                   queueFileURL: queueFile,
                                   logSink: logSink)
-        var opts = BeaconstatOptions(); opts.flushInterval = 3600; opts.debugLogging = true // disable timer noise in test
+        var opts = BeaconstatOptions(); opts.flushInterval = 3600; opts.debugLogging = true // flushInterval: disable timer noise; debugLogging: so the log sink receives lines
         core.configure(publicKey: "bcs_pub_abcdef0123456789", hmacSecret: validHmac,
                        options: opts, environment: ["device.platform": "ios"])
         return core
@@ -119,7 +119,7 @@ final class BeaconstatCoreFlushTests: XCTestCase {
     }
 
     func testAnUndecodableOrEmptyBodyAcknowledgesTheBatchWithoutLoggingReports() {
-        for body in ["ok", "{}", "", #"{"rejections":"nope"}"#] {
+        for body in ["ok", "{}", ""] {
             MockURLProtocol.reset()
             let (log, queued) = flow(answering: body)
             XCTAssertEqual(queued, [], "body \(body.debugDescription) must still acknowledge")
@@ -127,33 +127,40 @@ final class BeaconstatCoreFlushTests: XCTestCase {
         }
     }
 
-    func testTheDropCodeIsOnTheBatchRejectedLog() {
+    /// Drives a flow whose events send answers `status`, and returns the log.
+    private func logOfFlow(eventsSendStatus status: Int) -> LogCollector {
         MockURLProtocol.handler = { req in
             req.url!.path.hasSuffix("/handshake")
                 ? .init(statusCode: 200, data: Data(#"{"siteToken":"bcs_tok_z","serverTime":"2026-04-19T10:30:00.000Z"}"#.utf8))
-                : .init(statusCode: 400)
+                : .init(statusCode: status)
         }
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("q-\(UUID()).json")
-        defer { try? FileManager.default.removeItem(at: file) }
+        addTeardownBlock { try? FileManager.default.removeItem(at: file) }
         let log = LogCollector()
         let core = configuredCore(queueFile: file, logSink: log.append)
         let done = expectation(description: "flow"); core.onQuiescent { done.fulfill() }
         wait(for: [done], timeout: 3)
-        XCTAssertTrue(log.contains("(reason: batch_rejected)"), "\(log.lines)")
+        return log
     }
 
-    func testTheDropCodeIsOnTheUnexpectedStatusLog() {
-        MockURLProtocol.handler = { req in
-            req.url!.path.hasSuffix("/handshake")
-                ? .init(statusCode: 200, data: Data(#"{"siteToken":"bcs_tok_z","serverTime":"2026-04-19T10:30:00.000Z"}"#.utf8))
-                : .init(statusCode: 302)
+    func testPoisonBatchDropLogsCarryTheirReasonCode() {
+        XCTAssertTrue(logOfFlow(eventsSendStatus: 400).contains("(reason: batch_rejected)"))
+        XCTAssertTrue(logOfFlow(eventsSendStatus: 302).contains("(reason: unexpected_status)"))
+    }
+
+    func testOneMalformedRejectionDoesNotHideTheValidOnes() {
+        let (log, queued) = flow(answering: #"{"rejections":[{"index":"x","reason":"invalid_time"},{"index":1,"reason":"time_out_of_range"}]}"#)
+        XCTAssertTrue(log.contains(#"server dropped event "_bcs.install_detected": time_out_of_range"#), "\(log.lines)")
+        XCTAssertTrue(log.contains("could not read 1 entries of the ingest report"), "\(log.lines)")
+        XCTAssertEqual(queued, [])
+    }
+
+    func testAJSONBodyThatIsNotAReportIsReportedOnceAsUnreadable() {
+        for body in [#"{"rejections":"nope"}"#, "[1]"] {
+            let (log, queued) = flow(answering: body)
+            XCTAssertTrue(log.contains("could not read 1 entries of the ingest report"), "\(body): \(log.lines)")
+            XCTAssertFalse(log.contains("server "), "\(body): \(log.lines)")
+            XCTAssertEqual(queued, [])
         }
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("q-\(UUID()).json")
-        defer { try? FileManager.default.removeItem(at: file) }
-        let log = LogCollector()
-        let core = configuredCore(queueFile: file, logSink: log.append)
-        let done = expectation(description: "flow"); core.onQuiescent { done.fulfill() }
-        wait(for: [done], timeout: 3)
-        XCTAssertTrue(log.contains("(reason: unexpected_status)"), "\(log.lines)")
     }
 }

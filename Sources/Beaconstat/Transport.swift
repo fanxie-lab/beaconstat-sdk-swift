@@ -82,6 +82,46 @@ struct IngestReport: Decodable, Equatable, Sendable {
 
     let rejections: [Rejection]?
     let adjustments: [Adjustment]?
+    /// Entries (or whole arrays) that could not be read. Each array element is
+    /// decoded on its own, so one malformed entry costs only itself rather than
+    /// hiding every other line of the report.
+    let skipped: Int
+
+    init(rejections: [Rejection]? = nil, adjustments: [Adjustment]? = nil, skipped: Int = 0) {
+        self.rejections = rejections
+        self.adjustments = adjustments
+        self.skipped = skipped
+    }
+
+    private enum CodingKeys: String, CodingKey { case rejections, adjustments }
+
+    /// Wraps an element so a failing one decodes to `nil` instead of throwing.
+    private struct Lossy<T: Decodable>: Decodable {
+        let value: T?
+        init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+    }
+
+    private static func lossyArray<T: Decodable>(_ type: T.Type,
+                                                 in container: KeyedDecodingContainer<CodingKeys>,
+                                                 key: CodingKeys) -> (items: [T]?, skipped: Int) {
+        guard container.contains(key), (try? container.decodeNil(forKey: key)) == false else {
+            return (nil, 0)
+        }
+        guard let wrapped = try? container.decode([Lossy<T>].self, forKey: key) else {
+            return (nil, 1) // present but not an array
+        }
+        let items = wrapped.compactMap(\.value)
+        return (items, wrapped.count - items.count)
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let r = Self.lossyArray(Rejection.self, in: container, key: .rejections)
+        let a = Self.lossyArray(Adjustment.self, in: container, key: .adjustments)
+        rejections = r.items
+        adjustments = a.items
+        skipped = r.skipped + a.skipped
+    }
 }
 
 /// The `URLSession` the SDK sends telemetry on (M11).
@@ -150,6 +190,17 @@ final class Transport: Sendable {
         return { http in RetryAfter.parse(http.value(forHTTPHeaderField: "Retry-After"), now: now()) }
     }
 
+    /// `nil` for an empty or non-JSON body (stays silent). JSON that is not a
+    /// readable report comes back as a report with `skipped == 1`, so the core
+    /// can say once that it could not read it.
+    private static func parseReport(_ data: Data) -> IngestReport? {
+        if let report = try? JSONDecoder().decode(IngestReport.self, from: data) { return report }
+        guard !data.isEmpty,
+              (try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])) != nil
+        else { return nil }
+        return IngestReport(skipped: 1)
+    }
+
     func handshake(apiKey: String, fingerprint: String, productVersion: String,
                    environmentType: String,
                    completion: @escaping @Sendable (Result<HandshakeResponse, TransportError>) -> Void) {
@@ -212,9 +263,7 @@ final class Transport: Sendable {
             // otherwise undecodable body (an older server, a proxy) is not a
             // failure: the batch is acknowledged exactly as before, just without
             // anything to log.
-            let report = http.statusCode == 202
-                ? data.flatMap { try? JSONDecoder().decode(IngestReport.self, from: $0) }
-                : nil
+            let report = http.statusCode == 202 ? data.flatMap(Self.parseReport) : nil
             completion(classified.map { report })
         }.resume()
     }
