@@ -103,6 +103,25 @@ final class BeaconstatCoreIdentityTests: XCTestCase {
         XCTAssertTrue(log.contains("install id"), "the host was never told identity is broken:\n\(log.joined)")
     }
 
+    /// Only the install marker fails to persist: the install event is skipped,
+    /// and the skip is logged with its reason code (FX-578).
+    func testAnUnpersistableInstallMarkerSkipsInstallDetectedWithAReasonCode() {
+        handshake202()
+        let queueFile = FileManager.default.temporaryDirectory.appendingPathComponent("q-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: queueFile) }
+        let log = LogCollector()
+        let core = launch(store: InstallMarkerRefusingStore(), queueFile: queueFile, log: log)
+        core.flush()
+        let done = expectation(description: "flushed"); core.onQuiescent { done.fulfill() }
+        wait(for: [done], timeout: 3)
+
+        XCTAssertFalse(sentEventBodies().contains("_bcs.install_detected"))
+        XCTAssertTrue(log.contains("could not persist the install marker — skipping install_detected "
+                                   + "rather than re-emitting it on every launch (reason: install_marker_not_persisted)"),
+                      "\(log.joined)")
+        core.shutdown()
+    }
+
     /// The degradation must be surfaced, not silent — that was the whole point
     /// of H5: "The host is never told."
     func testDegradedSecureStorageIsLoggedAtConfigure() {
@@ -128,5 +147,18 @@ final class BeaconstatCoreIdentityTests: XCTestCase {
         let log = LogCollector()
         launch(store: InMemorySecureStore(), queueFile: queueFile, log: log)
         XCTAssertFalse(log.contains("degraded"), log.joined)
+    }
+}
+
+/// Durable for everything except `hasEmittedInstall`, whose write is refused.
+private final class InstallMarkerRefusingStore: SecureStore, @unchecked Sendable {
+    private let inner = InMemorySecureStore()
+
+    func string(forKey key: SecureStoreKey) -> String? { inner.string(forKey: key) }
+
+    @discardableResult
+    func set(_ value: String?, forKey key: SecureStoreKey) -> Bool {
+        if key == .hasEmittedInstall { return false }
+        return inner.set(value, forKey: key)
     }
 }

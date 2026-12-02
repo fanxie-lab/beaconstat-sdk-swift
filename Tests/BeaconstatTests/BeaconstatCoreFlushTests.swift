@@ -111,6 +111,24 @@ final class BeaconstatCoreFlushTests: XCTestCase {
         XCTAssertTrue(log.contains(#"server renamed environment key "E K" → "e_k""#), "\(log.lines)")
     }
 
+    func testATruncatedReportSaysHowManyAdjustmentsWereLeftOut() {
+        let (log, queued) = flow(answering: """
+        {"success":true,"eventsQueued":2,"rejected":0,"rejections":[],"adjustments":[
+          {"index":1,"field":"properties","key":"late!","reason":"invalid_characters"}
+        ],"adjustmentsTruncated":51}
+        """)
+        XCTAssertTrue(log.contains(#"server dropped property "late!" on "_bcs.install_detected": invalid_characters"#), "\(log.lines)")
+        XCTAssertTrue(log.contains("ingest report truncated: 51 more adjustments not shown"), "\(log.lines)")
+        XCTAssertEqual(queued, [])
+    }
+
+    func testAnUntruncatedReportSaysNothingAboutTruncation() {
+        for body in [#"{"adjustments":[],"adjustmentsTruncated":0}"#, #"{"adjustments":[]}"#] {
+            let (log, _) = flow(answering: body)
+            XCTAssertFalse(log.contains("truncated"), "\(body): \(log.lines)")
+        }
+    }
+
     func testAnOutOfRangeIndexIsLoggedAsTheIndexAndDoesNotCrash() {
         let (log, queued) = flow(answering: #"{"rejections":[{"index":99,"reason":"invalid_time"},{"index":-1,"reason":"invalid_time"}]}"#)
         XCTAssertTrue(log.contains(##"server dropped event "#99": invalid_time"##), "\(log.lines)")
@@ -124,6 +142,7 @@ final class BeaconstatCoreFlushTests: XCTestCase {
             let (log, queued) = flow(answering: body)
             XCTAssertEqual(queued, [], "body \(body.debugDescription) must still acknowledge")
             XCTAssertFalse(log.contains("server "), "body \(body.debugDescription): \(log.lines)")
+            XCTAssertFalse(log.contains("ingest report"), "body \(body.debugDescription): \(log.lines)")
         }
     }
 

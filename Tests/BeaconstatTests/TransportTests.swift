@@ -121,6 +121,16 @@ final class TransportTests: XCTestCase {
         let report = try XCTUnwrap(try sendBatch(answering: 202, body: #"{"success":true,"eventsQueued":1,"rejected":0}"#).get())
         XCTAssertNil(report.rejections)
         XCTAssertNil(report.adjustments)
+        XCTAssertEqual(report.adjustmentsTruncated, 0)
+    }
+
+    func testAdjustmentsTruncatedIsDecodedAndAnUnreadableOneCountsAsZero() throws {
+        XCTAssertEqual(try sendBatch(answering: 202, body: #"{"adjustments":[],"adjustmentsTruncated":51}"#)
+                        .get()?.adjustmentsTruncated, 51)
+        let odd = try XCTUnwrap(try sendBatch(answering: 202, body: #"{"adjustments":[],"adjustmentsTruncated":"x"}"#).get())
+        XCTAssertEqual(odd.adjustmentsTruncated, 0)
+        XCTAssertEqual(odd.skipped, 0)
+        XCTAssertEqual(odd.adjustments, [])
     }
 
     func testAnEmptyOrNonJSON202IsStillASuccessWithNoReport() throws {

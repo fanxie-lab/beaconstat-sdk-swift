@@ -115,6 +115,8 @@ final class AppleEntrySanitizationTests: XCTestCase {
         XCTAssertNotNil(props, "the entry-point event must still be reported")
         XCTAssertNil(props?["_bcs.apple.shortcut_type"])
         XCTAssertFalse(sentBodies().contains("user@example.com"))
+        XCTAssertTrue(logs.contains("dropping unsafe value for reserved key: _bcs.apple.shortcut_type "
+                                    + "(reason: unsafe_reserved_value)"), "\(logs.lines)")
         c.shutdown()
     }
 

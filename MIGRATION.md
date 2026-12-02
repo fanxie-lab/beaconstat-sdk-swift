@@ -2,10 +2,11 @@
 
 No source changes are required.
 
-**Names that used to be dropped are now sent, normalised.** Event names and
-property keys are normalised by the SDK before they are queued, so a name the
-server previously rejected for its spelling (spaces, capitals, punctuation)
-now arrives as its normalised form. Check your dashboards for names that start
+**Names that used to be dropped are now sent, normalised.** The event names
+and property keys you pass to `track()` are normalised by the SDK before they
+are queued. In 1.2 the SDK itself dropped a name or key with spaces, capitals
+or punctuation (`dropping invalid event name: …`); in 1.3 it arrives in its
+normalised form instead. Environment keys are unaffected: the SDK builds them. Check your dashboards for names that start
 appearing after you upgrade, and for any that now merge with an existing name.
 Turn on `debugLogging` to see every rename and drop, including the ones the
 server reports back (`server renamed ...`, `server dropped ...`).

@@ -45,7 +45,7 @@ final class FileEventStore: EventStore {  // both members are immutable `let`s
             return try JSONDecoder().decode([Event].self, from: data)
         } catch {
             logger.debug("queued events were unreadable (\(data.count) bytes) and have been "
-                         + "discarded: \(error)")
+                         + "discarded: \(error) (reason: queue_unreadable)")
             return []
         }
     }
@@ -60,7 +60,7 @@ final class FileEventStore: EventStore {  // both members are immutable `let`s
         } catch {
             // Disk-full, a data-protection denial before first unlock, or a
             // sandbox refusal. Previously two `try?` swallowed all three.
-            logger.debug("\(events.count) queued event(s) could not be persisted: \(error)")
+            logger.debug("\(events.count) queued event(s) could not be persisted: \(error) (reason: queue_not_persisted)")
             return false
         }
     }

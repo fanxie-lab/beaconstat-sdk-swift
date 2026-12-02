@@ -82,18 +82,23 @@ struct IngestReport: Decodable, Equatable, Sendable {
 
     let rejections: [Rejection]?
     let adjustments: [Adjustment]?
+    /// How many adjustments the server left out of `adjustments` (it lists at
+    /// most 100, drops first). 0 when absent: older servers never truncate.
+    let adjustmentsTruncated: Int
     /// Entries (or whole arrays) that could not be read. Each array element is
     /// decoded on its own, so one malformed entry costs only itself rather than
     /// hiding every other line of the report.
     let skipped: Int
 
-    init(rejections: [Rejection]? = nil, adjustments: [Adjustment]? = nil, skipped: Int = 0) {
+    init(rejections: [Rejection]? = nil, adjustments: [Adjustment]? = nil,
+         adjustmentsTruncated: Int = 0, skipped: Int = 0) {
         self.rejections = rejections
         self.adjustments = adjustments
+        self.adjustmentsTruncated = adjustmentsTruncated
         self.skipped = skipped
     }
 
-    private enum CodingKeys: String, CodingKey { case rejections, adjustments }
+    private enum CodingKeys: String, CodingKey { case rejections, adjustments, adjustmentsTruncated }
 
     /// Wraps an element so a failing one decodes to `nil` instead of throwing.
     private struct Lossy<T: Decodable>: Decodable {
@@ -120,6 +125,9 @@ struct IngestReport: Decodable, Equatable, Sendable {
         let a = Self.lossyArray(Adjustment.self, in: container, key: .adjustments)
         rejections = r.items
         adjustments = a.items
+        // A missing or unreadable count is treated as "nothing left out"; it
+        // only ever adds one log line.
+        adjustmentsTruncated = max(0, (try? container.decodeIfPresent(Int.self, forKey: .adjustmentsTruncated)) ?? 0)
         skipped = r.skipped + a.skipped
     }
 }

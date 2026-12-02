@@ -129,7 +129,7 @@ extension BeaconstatCore {
         for (key, value) in pairs.sorted(by: { $0.key < $1.key }) {
             guard let value else { continue }
             guard let label = ReservedValue.sanitize(value) else {
-                logger.debug("dropping unsafe value for reserved key: \(key)")
+                logger.debug("dropping unsafe value for reserved key: \(key) (reason: unsafe_reserved_value)")
                 continue
             }
             out[key] = label

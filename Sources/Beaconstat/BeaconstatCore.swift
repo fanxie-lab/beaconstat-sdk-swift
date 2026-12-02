@@ -794,6 +794,9 @@ extension BeaconstatCore {
                 logger.debug("server adjusted \(a.field): \(a.reason)")
             }
         }
+        if report.adjustmentsTruncated > 0 {
+            logger.debug("ingest report truncated: \(report.adjustmentsTruncated) more adjustments not shown")
+        }
     }
 
     private func dropPoisonBatch(reason: String, code: String) {
@@ -920,7 +923,7 @@ extension BeaconstatCore {
         // dozens.
         guard store.set("1", forKey: .hasEmittedInstall) else {
             logger.debug("could not persist the install marker — skipping install_detected "
-                         + "rather than re-emitting it on every launch")
+                         + "rather than re-emitting it on every launch (reason: install_marker_not_persisted)")
             reportStoreDegradation()
             return
         }

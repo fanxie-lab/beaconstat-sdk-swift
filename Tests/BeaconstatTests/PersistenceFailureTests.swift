@@ -31,6 +31,7 @@ final class PersistenceFailureTests: XCTestCase {
         store.save([Event(name: "a", time: "t")])
         XCTAssertTrue(log.contains("could not be persisted"),
                       "expected a persistence-failure log, got: \(log.lines)")
+        XCTAssertTrue(log.contains("(reason: queue_not_persisted)"), "\(log.lines)")
     }
 
     /// The queue is the layer that knows the events are now memory-only, so it
@@ -58,6 +59,7 @@ final class PersistenceFailureTests: XCTestCase {
         let store = FileEventStore(fileURL: url, logger: Logger(enabled: true, sink: log.append))
         XCTAssertEqual(store.load(), [])
         XCTAssertTrue(log.contains("unreadable"), "expected a corruption log, got: \(log.lines)")
+        XCTAssertTrue(log.contains("(reason: queue_unreadable)"), "\(log.lines)")
     }
 
     func testMissingFileIsNotLoggedAsCorruption() {

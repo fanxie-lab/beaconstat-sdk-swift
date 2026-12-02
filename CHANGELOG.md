@@ -6,11 +6,13 @@
 
 ### Changed
 
-- **Event names and property/environment keys are normalised before they are
-  queued** (the SDK-side half of the event-name contract). Names that the
-  server used to drop are now sent in normalised form, for example
-  `"Button Tapped"` becomes `"button_tapped"` and a property key `"Plan Type"`
-  becomes `"plan_type"`. Each change is logged in debug logging, e.g.
+- **`track()` event names and property keys are normalised before they are
+  queued** (the SDK-side half of the event-name contract). Environment keys are
+  not touched: the SDK builds them itself, already in normalised form. Names
+  and keys that 1.2 dropped locally for their spelling are now sent in
+  normalised form, for example `"Button Tapped"` becomes `"button_tapped"` and
+  a property key `"Plan Type"` becomes `"plan_type"`. Each change is logged in
+  debug logging, e.g.
   `renamed event "Button Tapped" → "button_tapped"`. A name or key that cannot
   be made valid is dropped, with the reason in the log:
   `dropped event "x": <reason>`.
@@ -23,8 +25,13 @@
   `server ... environment key ...` equivalents). A body that is empty, not JSON
   or from an older server is acknowledged exactly as before, with nothing to log.
 - **Every drop log now carries a reason code**: `event_too_large`,
-  `queue_full`, `batch_rejected`, `unexpected_status`, appended as
-  `(reason: <code>)`. The explanatory wording is unchanged.
+  `queue_full`, `batch_rejected`, `unexpected_status`, `unsafe_reserved_value`,
+  `install_marker_not_persisted`, `queue_unreadable`, `queue_not_persisted`,
+  appended as `(reason: <code>)`. The explanatory wording is unchanged.
+- **A truncated server report is flagged.** The server lists at most 100
+  adjustments per batch (drops first) and counts the rest in
+  `adjustmentsTruncated`; when that is above 0 the SDK logs
+  `ingest report truncated: <n> more adjustments not shown`.
 
 ## 1.2.0
 
